@@ -118,6 +118,10 @@ dependencies {
   implementation(libs.androidx.room.runtime)
   implementation(libs.androidx.work.runtime.ktx)
   implementation(libs.coil.compose)
+  // The yt-dlp launcher, built from ../ytdlp-launcher-android as a composite build (see
+  // settings.gradle.kts). It brings its own CPython runtime, yt-dlp release, QuickJS and LGPL
+  // FFmpeg binaries, so the app ships no copies of them.
+  implementation("com.example:ytdlp-launcher:1.0.0")
   // implementation(libs.converter.moshi)
   // implementation(libs.firebase.ai)
   // Uncomment to use Firestore:
@@ -139,10 +143,9 @@ dependencies {
   implementation(libs.okhttp)
   // implementation(libs.play.services.location)
   // implementation(libs.retrofit)
-  // yt-dlp is executed as a child process of the bundled CPython runtime instead of being
-  // linked as a GPL-3.0 library. The interpreter, QuickJS and the LGPL-only FFmpeg build are
-  // packaged as native libraries from src/main/jniLibs, and the standard library plus the
-  // bundled yt-dlp release are packaged from src/main/assets. See docs/ytdlp-migration.md.
+  // yt-dlp is executed as a child process of a bundled CPython runtime instead of being linked
+  // as a GPL-3.0 library. The runtime and its assets belong to the ytdlp-launcher-android
+  // library, which merges them into this APK. See docs/ytdlp-migration.md.
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.junit)
@@ -159,4 +162,3 @@ dependencies {
   "ksp"(libs.androidx.room.compiler)
   // "ksp"(libs.moshi.kotlin.codegen)
 }
-
