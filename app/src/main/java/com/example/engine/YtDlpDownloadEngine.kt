@@ -18,9 +18,10 @@ import com.example.domain.model.FormatKind
 import com.example.domain.model.MediaFormatItem
 import com.example.domain.model.MediaInfoResult
 import com.example.engine.routing.PlatformRouter
-import com.yausername.ffmpeg.FFmpeg
-import com.yausername.youtubedl_android.YoutubeDL
-import com.yausername.youtubedl_android.YoutubeDLRequest
+import com.example.engine.ytdlp.YtDlpArguments
+import com.example.engine.ytdlp.YtDlpInfo
+import com.example.engine.ytdlp.YtDlpProcessRunner
+import com.example.engine.ytdlp.YtDlpRuntime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -47,9 +48,11 @@ class YtDlpDownloadEngine(
   private val diagnosticsLog: DiagnosticsLog,
   private val mediaMerger: MediaMerger,
   private val extractExecutorOverride: (suspend (String) -> MediaInfoResult)? = null,
+  private val ytDlpRuntime: YtDlpRuntime = YtDlpRuntime(context.applicationContext),
 ) : DownloadEngine {
 
   private val appContext = context.applicationContext
+  private val ytDlp = YtDlpProcessRunner(ytDlpRuntime, diagnosticsLog)
   private val initMutex = Mutex()
   private val extractScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
   private val extractMutex = Mutex()
@@ -75,8 +78,7 @@ class YtDlpDownloadEngine(
     initMutex.withLock {
       if (!initialized) {
         try {
-          YoutubeDL.getInstance().init(appContext)
-          FFmpeg.getInstance().init(appContext)
+          ytDlpRuntime.ensureReady()
           initialized = true
           initErrorMessage = null
           cachedYtDlpVersion = resolveYtDlpVersion()
@@ -95,8 +97,7 @@ class YtDlpDownloadEngine(
       initialize()
     } else {
       if (initialized) {
-        val currentDirect = runCatching { YoutubeDL.getInstance().version(appContext) }
-          .getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+        val currentDirect = ytDlp.version()
         if (currentDirect != null) {
           cachedYtDlpVersion = currentDirect
         } else if (cachedYtDlpVersion.isNullOrBlank()) {
@@ -110,32 +111,16 @@ class YtDlpDownloadEngine(
   override suspend fun refreshYtDlpVersion(): String? = withContext(Dispatchers.IO) {
     val info = initialize()
     if (!info.isInitialized) return@withContext null
-    val probed = probeYtDlpVersionCli()
-      ?: runCatching { YoutubeDL.getInstance().version(appContext) }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+    val probed = probeYtDlpVersionCli() ?: ytDlp.version()
     if (probed != null) {
       cachedYtDlpVersion = probed
     }
     probed
   }
 
-  private fun resolveYtDlpVersion(): String? {
-    val direct = runCatching { YoutubeDL.getInstance().version(appContext) }.getOrNull()
-      ?.trim()?.takeIf { it.isNotEmpty() }
-      ?: runCatching { YoutubeDL.getInstance().versionName(appContext) }.getOrNull()
-        ?.trim()?.takeIf { it.isNotEmpty() }
-    if (direct != null) return direct
-    return probeYtDlpVersionCli()
-  }
+  private suspend fun resolveYtDlpVersion(): String? = ytDlp.version()
 
-  private fun probeYtDlpVersionCli(): String? {
-    return runCatching {
-      val req = YoutubeDLRequest(emptyList()).apply {
-        addOption("--version")
-      }
-      val resp = YoutubeDL.getInstance().execute(req, "loaders_version_probe_${System.nanoTime()}", null)
-      resp.out.trim().lineSequence().firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }
-    }.getOrNull()
-  }
+  private suspend fun probeYtDlpVersionCli(): String? = ytDlp.version()
 
   private fun buildEngineInfo(): EngineInfo {
     val ytVer = if (initialized) {
@@ -146,8 +131,8 @@ class YtDlpDownloadEngine(
     return EngineInfo(
       isInitialized = initialized,
       ytDlpVersion = ytVer,
-      wrapperVersion = "0.18.1",
-      ffmpegVersion = if (initialized) "0.18.1-ffmpeg" else "unavailable",
+      wrapperVersion = "python-process",
+      ffmpegVersion = if (initialized) "lgpl-bundled" else "unavailable",
       jsRuntimeInfo = "yt-dlp-ejs / QuickJS",
       initError = initErrorMessage,
     )
@@ -270,7 +255,7 @@ class YtDlpDownloadEngine(
     var usedFallback = false
     try {
       val primaryInfo = runCatching {
-        YoutubeDL.getInstance().getInfo(buildExtractRequest(normalizedUrl, useFallbackYoutubeClients = false))
+        ytDlp.info(buildExtractArgs(normalizedUrl, useFallbackYoutubeClients = false))
       }.getOrNull()
 
       val primaryFormats = primaryInfo?.let { mapVideoFormats(it) }.orEmpty()
@@ -292,7 +277,7 @@ class YtDlpDownloadEngine(
         usedFallback = true
         diagnosticsLog.log("YouTube", "Switching to fallback player clients during extract: reason=$fallbackReason")
         runCatching {
-          YoutubeDL.getInstance().getInfo(buildExtractRequest(normalizedUrl, useFallbackYoutubeClients = true))
+          ytDlp.info(buildExtractArgs(normalizedUrl, useFallbackYoutubeClients = true))
         }.getOrElse { fallbackErr ->
           if (primaryInfo == null) throw fallbackErr else null
         }
@@ -301,7 +286,7 @@ class YtDlpDownloadEngine(
       }
 
       val chosenInfo = primaryInfo ?: fallbackInfo
-        ?: YoutubeDL.getInstance().getInfo(buildExtractRequest(normalizedUrl, useFallbackYoutubeClients = false))
+        ?: ytDlp.info(buildExtractArgs(normalizedUrl, useFallbackYoutubeClients = false))
       val fallbackFormats = fallbackInfo?.let { mapVideoFormats(it) }.orEmpty()
       val mappedFormats = mergeExtractedFormats(primaryFormats, fallbackFormats)
 
@@ -313,7 +298,7 @@ class YtDlpDownloadEngine(
         title = chosenInfo.title?.takeIf { it.isNotBlank() } ?: "media_${System.currentTimeMillis()}",
         uploader = chosenInfo.uploader?.takeIf { it.isNotBlank() },
         thumbnailUrl = chosenInfo.thumbnail?.takeIf { it.isNotBlank() },
-        durationSeconds = chosenInfo.duration.takeIf { it > 0 }?.toLong(),
+        durationSeconds = chosenInfo.duration?.takeIf { it > 0.0 }?.toLong(),
         formats = mappedFormats,
       )
       extractCache[normalizedUrl] = result
@@ -348,14 +333,14 @@ class YtDlpDownloadEngine(
     return !anyStreamExpired
   }
 
-  private fun mapVideoFormats(videoInfo: com.yausername.youtubedl_android.mapper.VideoInfo): List<MediaFormatItem> {
-    return videoInfo.formats.orEmpty().mapNotNull { fmt ->
+  private fun mapVideoFormats(videoInfo: YtDlpInfo): List<MediaFormatItem> {
+    return videoInfo.formats.mapNotNull { fmt ->
       val formatId = fmt.formatId?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
       val ext = fmt.ext?.takeIf { it.isNotBlank() } ?: "mp4"
-      val height = fmt.height.takeIf { it > 0 }
-      val width = fmt.width.takeIf { it > 0 }
-      val asr = fmt.asr.takeIf { it > 0 }
-      val abr = fmt.abr.takeIf { it > 0 }
+      val height = fmt.height?.takeIf { it > 0 }
+      val width = fmt.width?.takeIf { it > 0 }
+      val asr = fmt.asr?.takeIf { it > 0 }
+      val abr = fmt.abr?.takeIf { it > 0.0 }
       val kind = FormatSelectionRules.classifyFormat(
         vcodec = fmt.vcodec,
         acodec = fmt.acodec,
@@ -366,11 +351,11 @@ class YtDlpDownloadEngine(
         abr = abr,
         formatNote = fmt.formatNote,
       ) ?: return@mapNotNull null
-      val fps = fmt.fps.takeIf { it > 0 }
-      val bytes = fmt.fileSize.takeIf { it > 0L }
-        ?: fmt.fileSizeApproximate.takeIf { it > 0L }
-      val tbr = fmt.tbr.toDouble().takeIf { it > 0.0 }
-        ?: abr?.toDouble()
+      val fps = fmt.fps?.takeIf { it > 0.0 }?.toInt()
+      val bytes = fmt.fileSize?.takeIf { it > 0L }
+        ?: fmt.fileSizeApproximate?.takeIf { it > 0L }
+      val tbr = fmt.tbr?.takeIf { it > 0.0 }
+        ?: abr
       MediaFormatItem(
         formatId = formatId,
         ext = ext,
@@ -620,28 +605,15 @@ class YtDlpDownloadEngine(
     useFallbackYoutubeClients: Boolean,
     onProgress: suspend (DownloadProgressEvent) -> Unit,
   ): Result<Unit> {
-    val ytRequest = YoutubeDLRequest(request.sourceUrl).apply {
-      addOption("-f", formatSelector)
-      addOption("-o", outputTemplate)
-      addOption("--cache-dir", ytDlpCacheDir().absolutePath)
-      addOption("--no-playlist")
-      addOption("--newline")
-      addOption("--continue")
-      addOption("--no-mtime")
-      addOption("--no-warnings")
-      addOption("--socket-timeout", "25")
-      addOption("--retries", "3")
-      addOption("--fragment-retries", "3")
-      addOption("--concurrent-fragments", concurrentFragments.toString())
-      if (useFallbackYoutubeClients) {
-        addOption("--extractor-args", FALLBACK_YOUTUBE_EXTRACTOR_ARGS)
-      } else {
-        addOption("--remote-components", "ejs:github")
-      }
-      if (!request.isAudioOnly && request.requiresMerge) {
-        addOption("--merge-output-format", request.container)
-      }
-    }
+    val ytArgs = YtDlpArguments.download(
+      url = request.sourceUrl,
+      formatSelector = formatSelector,
+      outputTemplate = outputTemplate,
+      cacheDir = ytDlpCacheDir(),
+      concurrentFragments = concurrentFragments,
+      fallbackYoutubeClients = useFallbackYoutubeClients,
+      mergeOutputFormat = if (!request.isAudioOnly && request.requiresMerge) request.container else null,
+    )
 
     val attemptProcessId = "${request.taskId}_${System.nanoTime()}"
     activeProcessIds[request.taskId] = attemptProcessId
@@ -650,7 +622,7 @@ class YtDlpDownloadEngine(
         "Download",
         "Starting task ${request.taskId} format=$formatSelector fallback=$useFallbackYoutubeClients resume=${request.isResume} fragments=$concurrentFragments",
       )
-      YoutubeDL.getInstance().execute(ytRequest, attemptProcessId) { progress, etaInSeconds, line ->
+      ytDlp.download(attemptProcessId, ytArgs) { progress, etaInSeconds, line ->
         val parsed = parseProgressLine(
           taskId = request.taskId,
           rawProgress = progress,
@@ -681,18 +653,12 @@ class YtDlpDownloadEngine(
     }
   }
 
-  private fun buildExtractRequest(url: String, useFallbackYoutubeClients: Boolean): YoutubeDLRequest {
-    return YoutubeDLRequest(url).apply {
-      addOption("--cache-dir", ytDlpCacheDir().absolutePath)
-      addOption("--no-playlist")
-      addOption("--socket-timeout", "25")
-      addOption("--no-warnings")
-      if (useFallbackYoutubeClients) {
-        addOption("--extractor-args", FALLBACK_YOUTUBE_EXTRACTOR_ARGS)
-      } else {
-        addOption("--remote-components", "ejs:github")
-      }
-    }
+  private fun buildExtractArgs(url: String, useFallbackYoutubeClients: Boolean): List<String> {
+    return YtDlpArguments.extract(
+      url = url,
+      cacheDir = ytDlpCacheDir(),
+      fallbackYoutubeClients = useFallbackYoutubeClients,
+    )
   }
 
   private fun isYouTubeUrl(url: String): Boolean {
@@ -743,13 +709,13 @@ class YtDlpDownloadEngine(
   override suspend fun pause(taskId: String): Boolean = withContext(Dispatchers.IO) {
     pausedTasks.add(taskId)
     val procId = activeProcessIds[taskId] ?: taskId
-    runCatching { YoutubeDL.getInstance().destroyProcessById(procId) }.getOrDefault(false)
+    ytDlp.destroy(procId)
   }
 
   override suspend fun cancel(taskId: String): Boolean = withContext(Dispatchers.IO) {
     cancelledTasks.add(taskId)
     val procId = activeProcessIds[taskId] ?: taskId
-    runCatching { YoutubeDL.getInstance().destroyProcessById(procId) }.getOrDefault(false)
+    ytDlp.destroy(procId)
   }
 
   override fun observeProgress(taskId: String): Flow<DownloadProgressEvent> {
@@ -999,7 +965,6 @@ class YtDlpDownloadEngine(
     private const val TEMP_BASE_NAME = "media"
     private const val CONCURRENT_FRAGMENTS_DEFAULT = 4
     private val TRANSIENT_RETRY_BACKOFF_MS = longArrayOf(1500L, 3500L)
-    private const val FALLBACK_YOUTUBE_EXTRACTOR_ARGS = "youtube:player_client=android_vr,tv_simply,web_embedded,mweb"
     private val CACHE_TTL_MS = TimeUnit.MINUTES.toMillis(10)
     private val EXPIRE_PARAM_REGEX = Regex("""(?:[?&])expire=(\d{9,12})""", RegexOption.IGNORE_CASE)
     private val HEIGHT_REGEX = Regex("""(\d{3,4})p""")
@@ -1036,3 +1001,4 @@ class YtDlpDownloadEngine(
     }
   }
 }
+
