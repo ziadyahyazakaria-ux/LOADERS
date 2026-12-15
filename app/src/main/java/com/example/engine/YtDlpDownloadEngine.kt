@@ -18,10 +18,10 @@ import com.example.domain.model.FormatKind
 import com.example.domain.model.MediaFormatItem
 import com.example.domain.model.MediaInfoResult
 import com.example.engine.routing.PlatformRouter
-import com.example.engine.ytdlp.YtDlpArguments
+import com.example.engine.ytdlp.YtDlp
+import com.example.engine.ytdlp.YtDlpDownloadRequest
 import com.example.engine.ytdlp.YtDlpInfo
-import com.example.engine.ytdlp.YtDlpProcessRunner
-import com.example.engine.ytdlp.YtDlpRuntime
+import com.example.engine.ytdlp.YtDlpLogger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -48,11 +48,18 @@ class YtDlpDownloadEngine(
   private val diagnosticsLog: DiagnosticsLog,
   private val mediaMerger: MediaMerger,
   private val extractExecutorOverride: (suspend (String) -> MediaInfoResult)? = null,
-  private val ytDlpRuntime: YtDlpRuntime = YtDlpRuntime(context.applicationContext),
 ) : DownloadEngine {
 
   private val appContext = context.applicationContext
-  private val ytDlp = YtDlpProcessRunner(ytDlpRuntime, diagnosticsLog)
+
+  // The launcher lives in its own repository (ytdlp-launcher-android) and is pulled in as a
+  // composite build; see settings.gradle.kts. It owns the CPython runtime, the bundled yt-dlp
+  // release, QuickJS and the LGPL FFmpeg binaries.
+  private val ytDlp = YtDlp(
+    appContext,
+    YtDlpLogger { tag, message -> diagnosticsLog.log(tag, message) },
+  )
+
   private val initMutex = Mutex()
   private val extractScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
   private val extractMutex = Mutex()
@@ -78,7 +85,7 @@ class YtDlpDownloadEngine(
     initMutex.withLock {
       if (!initialized) {
         try {
-          ytDlpRuntime.ensureReady()
+          ytDlp.initialize()
           initialized = true
           initErrorMessage = null
           cachedYtDlpVersion = resolveYtDlpVersion()
@@ -255,7 +262,7 @@ class YtDlpDownloadEngine(
     var usedFallback = false
     try {
       val primaryInfo = runCatching {
-        ytDlp.info(buildExtractArgs(normalizedUrl, useFallbackYoutubeClients = false))
+        ytDlp.extractInfo(normalizedUrl, ytDlpCacheDir(), fallbackYoutubeClients = false)
       }.getOrNull()
 
       val primaryFormats = primaryInfo?.let { mapVideoFormats(it) }.orEmpty()
@@ -277,7 +284,7 @@ class YtDlpDownloadEngine(
         usedFallback = true
         diagnosticsLog.log("YouTube", "Switching to fallback player clients during extract: reason=$fallbackReason")
         runCatching {
-          ytDlp.info(buildExtractArgs(normalizedUrl, useFallbackYoutubeClients = true))
+          ytDlp.extractInfo(normalizedUrl, ytDlpCacheDir(), fallbackYoutubeClients = true)
         }.getOrElse { fallbackErr ->
           if (primaryInfo == null) throw fallbackErr else null
         }
@@ -286,7 +293,7 @@ class YtDlpDownloadEngine(
       }
 
       val chosenInfo = primaryInfo ?: fallbackInfo
-        ?: ytDlp.info(buildExtractArgs(normalizedUrl, useFallbackYoutubeClients = false))
+        ?: ytDlp.extractInfo(normalizedUrl, ytDlpCacheDir(), fallbackYoutubeClients = false)
       val fallbackFormats = fallbackInfo?.let { mapVideoFormats(it) }.orEmpty()
       val mappedFormats = mergeExtractedFormats(primaryFormats, fallbackFormats)
 
@@ -605,7 +612,8 @@ class YtDlpDownloadEngine(
     useFallbackYoutubeClients: Boolean,
     onProgress: suspend (DownloadProgressEvent) -> Unit,
   ): Result<Unit> {
-    val ytArgs = YtDlpArguments.download(
+    val downloadRequest = YtDlpDownloadRequest(
+      taskId = "${request.taskId}_${System.nanoTime()}",
       url = request.sourceUrl,
       formatSelector = formatSelector,
       outputTemplate = outputTemplate,
@@ -615,14 +623,14 @@ class YtDlpDownloadEngine(
       mergeOutputFormat = if (!request.isAudioOnly && request.requiresMerge) request.container else null,
     )
 
-    val attemptProcessId = "${request.taskId}_${System.nanoTime()}"
+    val attemptProcessId = downloadRequest.taskId
     activeProcessIds[request.taskId] = attemptProcessId
     return try {
       diagnosticsLog.log(
         "Download",
         "Starting task ${request.taskId} format=$formatSelector fallback=$useFallbackYoutubeClients resume=${request.isResume} fragments=$concurrentFragments",
       )
-      ytDlp.download(attemptProcessId, ytArgs) { progress, etaInSeconds, line ->
+      ytDlp.download(downloadRequest) { progress, etaInSeconds, line ->
         val parsed = parseProgressLine(
           taskId = request.taskId,
           rawProgress = progress,
@@ -651,14 +659,6 @@ class YtDlpDownloadEngine(
     } finally {
       activeProcessIds.remove(request.taskId, attemptProcessId)
     }
-  }
-
-  private fun buildExtractArgs(url: String, useFallbackYoutubeClients: Boolean): List<String> {
-    return YtDlpArguments.extract(
-      url = url,
-      cacheDir = ytDlpCacheDir(),
-      fallbackYoutubeClients = useFallbackYoutubeClients,
-    )
   }
 
   private fun isYouTubeUrl(url: String): Boolean {
@@ -709,13 +709,13 @@ class YtDlpDownloadEngine(
   override suspend fun pause(taskId: String): Boolean = withContext(Dispatchers.IO) {
     pausedTasks.add(taskId)
     val procId = activeProcessIds[taskId] ?: taskId
-    ytDlp.destroy(procId)
+    ytDlp.cancel(procId)
   }
 
   override suspend fun cancel(taskId: String): Boolean = withContext(Dispatchers.IO) {
     cancelledTasks.add(taskId)
     val procId = activeProcessIds[taskId] ?: taskId
-    ytDlp.destroy(procId)
+    ytDlp.cancel(procId)
   }
 
   override fun observeProgress(taskId: String): Flow<DownloadProgressEvent> {
@@ -1001,4 +1001,3 @@ class YtDlpDownloadEngine(
     }
   }
 }
-
