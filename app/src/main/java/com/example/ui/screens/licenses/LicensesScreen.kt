@@ -54,32 +54,32 @@ fun LicensesScreen(
       notice = "Media extraction engine used via official yt-dlp project releases.",
     ),
     OpenSourceLicenseInfo(
-      name = "youtubedl-android",
-      version = "0.18.1",
-      licenseName = "GPL-3.0",
-      repositoryUrl = "https://github.com/junkfood02/youtubedl-android",
-      notice = "Android Python & yt-dlp wrapper library (originally by yausername, maintained by junkfood02).",
+      name = "CPython",
+      version = "3.12 (built for Android)",
+      licenseName = "PSF License Agreement 2.0",
+      repositoryUrl = "https://github.com/python/cpython",
+      notice = "Python interpreter that runs yt-dlp as a child process inside the app.",
     ),
     OpenSourceLicenseInfo(
       name = "FFmpeg / ffprobe",
-      version = "0.18.1-ffmpeg",
-      licenseName = "LGPL / GPL (per build configuration)",
+      version = "LGPL-only build",
+      licenseName = "LGPL-2.1-or-later",
       repositoryUrl = "https://ffmpeg.org/",
-      notice = "Media container muxing, stream processing, and media inspection toolkit.",
+      notice = "Media container muxing, stream processing, and media inspection toolkit, built without GPL components.",
     ),
     OpenSourceLicenseInfo(
       name = "yt-dlp-ejs",
-      version = "0.18.1-ejs",
+      version = "External JavaScript components",
       licenseName = "The Unlicense / MIT / ISC",
       repositoryUrl = "https://github.com/yt-dlp/ejs",
       notice = "External JavaScript challenge solver components bundled for yt-dlp.",
     ),
     OpenSourceLicenseInfo(
       name = "QuickJS",
-      version = "0.18.1-quickjs",
+      version = "quickjs-ng (built for Android)",
       licenseName = "MIT License",
       repositoryUrl = "https://github.com/quickjs-ng/quickjs",
-      notice = "Lightweight embeddable JavaScript engine bundled in youtubedl-android.",
+      notice = "JavaScript engine bundled with the app for yt-dlp's YouTube challenge solving.",
     ),
     OpenSourceLicenseInfo(
       name = "IBM Plex Sans Arabic",
@@ -197,3 +197,4 @@ private fun LicensesScreenPreview() {
     LicensesScreen(onNavigateBack = {})
   }
 }
+
