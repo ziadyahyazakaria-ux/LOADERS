@@ -83,14 +83,17 @@ them on a Linux or macOS machine with the NDK installed and adjust if a dependen
 ```bash
 export ANDROID_NDK_HOME=$HOME/Android/Sdk/ndk/27.0.12077973   # r26 or newer
 
+# The scripts were added through the web UI, so they arrive without the executable bit.
+# Either run them with bash as below, or `chmod +x scripts/*.sh` once.
+
 # 1. CPython + standard library + yt-dlp release (writes jniLibs and assets)
-scripts/build-cpython-android.sh
+bash scripts/build-cpython-android.sh
 
 # 2. QuickJS
-scripts/build-quickjs-android.sh
+bash scripts/build-quickjs-android.sh
 
 # 3. LGPL-only FFmpeg
-scripts/build-ffmpeg-lgpl.sh
+bash scripts/build-ffmpeg-lgpl.sh
 
 # 4. Build the app
 ./gradlew :app:assembleDebug
