@@ -11,8 +11,8 @@ This branch replaces `youtubedl-android 0.18.1` (GPL-3.0) and its GPL FFmpeg bui
 
 Nothing GPL-3.0 is linked into the app any more, so the app can be distributed closed source.
 
-The launcher itself is not in this repository any more. It lives in its own private repository,
-`ytdlp-launcher-android`, as an Android library module, and this app consumes it as a Gradle
+The launcher itself is not in this repository any more. It lives in its own public repository,
+[ytdlp-android-kit](https://github.com/ziadyahyazakaria-ux/ytdlp-android-kit), as an Android library module, and this app consumes it as a Gradle
 composite build. The library owns the Kotlin launcher, the CPython runtime, the bundled yt-dlp
 release, QuickJS, the LGPL FFmpeg build and the three build scripts; the app only calls its API.
 
@@ -20,7 +20,7 @@ release, QuickJS, the LGPL FFmpeg build and the three build scripts; the app onl
 
 - `settings.gradle.kts` includes the launcher repository as a composite build and substitutes
   `com.example:ytdlp-launcher` with its `:launcher` project. The path comes from the
-  `ytdlpLauncherDir` Gradle property and defaults to `../ytdlp-launcher-android`.
+  `ytdlpLauncherDir` Gradle property and defaults to `../ytdlp-android-kit`.
 - `app/build.gradle.kts` depends on `com.example:ytdlp-launcher` and no longer mentions
   youtubedl-android. `gradle/libs.versions.toml` lost the two GPL entries.
 - `engine/YtDlpDownloadEngine.kt` calls the library's `YtDlp` object instead of `YoutubeDL`:
@@ -43,7 +43,7 @@ which is populated from the library's `jniLibs/<abi>/` directory and only accept
 `lib*.so`. That is why every executable here is named `lib*.so`:
 
 ```
-ytdlp-launcher-android/launcher/src/main/jniLibs/<abi>/
+ytdlp-android-kit/launcher/src/main/jniLibs/<abi>/
   libpython3.12.so      CPython interpreter library
   libpython3_exec.so    the `python` entry point (a PIE executable, see native/python-launcher)
   libqjs.so             QuickJS CLI, for yt-dlp's YouTube challenges
@@ -60,8 +60,8 @@ The standard library and the yt-dlp script are data, not code, so they ship as a
 unpacked into app storage on first launch:
 
 ```
-ytdlp-launcher-android/launcher/src/main/assets/python/lib/python312.zip   standard library
-ytdlp-launcher-android/launcher/src/main/assets/ytdlp/yt-dlp               yt-dlp release
+ytdlp-android-kit/launcher/src/main/assets/python/lib/python312.zip   standard library
+ytdlp-android-kit/launcher/src/main/assets/ytdlp/yt-dlp               yt-dlp release
 ```
 
 They are the library's assets, so they merge into this APK with no copy kept here.
@@ -88,10 +88,10 @@ them on a Linux or macOS machine with the NDK installed and adjust if a dependen
 
 ```bash
 # Clone the two repositories next to each other first:
-#   workspace/LOADERS  and  workspace/ytdlp-launcher-android
+#   workspace/LOADERS  and  workspace/ytdlp-android-kit
 
 export ANDROID_NDK_HOME=$HOME/Android/Sdk/ndk/27.0.12077973   # r26 or newer
-cd ../ytdlp-launcher-android
+cd ../ytdlp-android-kit
 
 # The scripts were added through the web UI, so they arrive without the executable bit.
 # Either run them with bash as below, or `chmod +x scripts/*.sh` once.
