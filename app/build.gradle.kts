@@ -139,8 +139,10 @@ dependencies {
   implementation(libs.okhttp)
   // implementation(libs.play.services.location)
   // implementation(libs.retrofit)
-  implementation(libs.youtubedl.android.library)
-  implementation(libs.youtubedl.android.ffmpeg)
+  // yt-dlp is executed as a child process of the bundled CPython runtime instead of being
+  // linked as a GPL-3.0 library. The interpreter, QuickJS and the LGPL-only FFmpeg build are
+  // packaged as native libraries from src/main/jniLibs, and the standard library plus the
+  // bundled yt-dlp release are packaged from src/main/assets. See docs/ytdlp-migration.md.
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.junit)
@@ -157,3 +159,4 @@ dependencies {
   "ksp"(libs.androidx.room.compiler)
   // "ksp"(libs.moshi.kotlin.codegen)
 }
+
