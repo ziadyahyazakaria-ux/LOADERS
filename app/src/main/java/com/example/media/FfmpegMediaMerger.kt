@@ -10,7 +10,6 @@ import com.example.core.DiagnosticsLog
 import com.example.core.ErrorCode
 import com.example.domain.media.MediaInspectionResult
 import com.example.domain.media.MediaMerger
-import com.yausername.ffmpeg.FFmpeg
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -252,7 +251,6 @@ class FfmpegMediaMerger(
     outputFile: File,
     transcodeAudioToAac: Boolean,
   ): Result<File> {
-    runCatching { FFmpeg.getInstance().init(appContext) }
     val ffmpegBin = File(appContext.applicationInfo.nativeLibraryDir, "libffmpeg.so")
     if (!ffmpegBin.exists()) {
       return Result.failure(AppError(ErrorCode.MERGE_FAILED, "FFmpeg binary unavailable"))
@@ -300,7 +298,6 @@ class FfmpegMediaMerger(
     outputFile: File,
     codecArgs: List<String>,
   ): Result<File> {
-    runCatching { FFmpeg.getInstance().init(appContext) }
     val ffmpegBin = File(appContext.applicationInfo.nativeLibraryDir, "libffmpeg.so")
     if (!ffmpegBin.exists()) {
       return Result.failure(AppError(ErrorCode.MERGE_FAILED, "FFmpeg binary unavailable"))
@@ -476,7 +473,6 @@ class FfmpegMediaMerger(
   }
 
   private fun inspectWithFfprobe(file: File): MediaInspectionResult? {
-    runCatching { FFmpeg.getInstance().init(appContext) }
     val ffprobeBin = File(appContext.applicationInfo.nativeLibraryDir, "libffprobe.so")
     if (!ffprobeBin.exists()) return null
 
@@ -535,13 +531,9 @@ class FfmpegMediaMerger(
   }
 
   private fun buildLdLibraryPath(): String {
-    val packagesDir = File(appContext.noBackupFilesDir, "youtubedl-android/packages")
-    return listOf(
-      File(packagesDir, "ffmpeg/usr/lib").absolutePath,
-      File(packagesDir, "python/usr/lib").absolutePath,
-      File(packagesDir, "aria2c/usr/lib").absolutePath,
-      appContext.applicationInfo.nativeLibraryDir,
-    ).joinToString(":")
+    // The LGPL FFmpeg build and its dependencies ship as native libraries, so the app's
+    // native library directory is the only entry needed.
+    return appContext.applicationInfo.nativeLibraryDir
   }
 
   override suspend fun cleanupTemporaryFiles(taskTempDir: File) {
@@ -662,3 +654,4 @@ class FfmpegMediaMerger(
     val duration: String? = null,
   )
 }
+
