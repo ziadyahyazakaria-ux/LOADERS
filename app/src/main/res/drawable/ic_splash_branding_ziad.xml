@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="80dp"
+    android:viewportWidth="200"
+    android:viewportHeight="80">
+    <!-- Centered minimalist branding signature: "by Ziad Yahya" -->
+    <!-- b -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 52,33 L 52,47 M 52,42 C 52,39.5 58,39.5 58,43 C 58,46.5 52,46.5 52,44"
+        android:strokeColor="@color/splash_branding_tint"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.5" />
+    <!-- y -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 61,40 L 64,46.5 M 67,40 L 62.5,50.5"
+        android:strokeColor="@color/splash_branding_tint"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.5" />
+    <!-- Z -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 74,35 L 81,35 L 74,47 L 81,47"
+        android:strokeColor="@color/splash_branding_tint"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.6" />
+    <!-- i -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 84.5,35.8 L 84.5,36.2 M 84.5,40 L 84.5,47"
+        android:strokeColor="@color/splash_branding_tint"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.5" />
+    <!-- a -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 93.5,42.5 C 93.5,39.5 88,39.5 88,43.5 C 88,47 93.5,47 93.5,44.5 M 93.5,40 L 93.5,47"
+        android:strokeColor="@color/splash_branding_tint"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.5" />
+    <!-- d -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 102.5,33 L 102.5,47 M 102.5,42.5 C 102.5,39.5 97,39.5 97,43.5 C 97,47 102.5,47 102.5,44.5"
+        android:strokeColor="@color/splash_branding_tint"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.5" />
+    <!-- Y -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 110.5,35 L 114,41 L 117.5,35 M 114,41 L 114,47"
+        android:strokeColor="@color/splash_branding_tint"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.6" />
+    <!-- a -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 124.5,42.5 C 124.5,39.5 119,39.5 119,43.5 C 119,47 124.5,47 124.5,44.5 M 124.5,40 L 124.5,47"
+        android:strokeColor="@color/splash_branding_tint"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.5" />
+    <!-- h -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 128,33 L 128,47 M 128,42.2 C 128,39.6 133.5,39.6 133.5,42.5 L 133.5,47"
+        android:strokeColor="@color/splash_branding_tint"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.5" />
+    <!-- y -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 136.5,40 L 139.5,46.5 M 142.5,40 L 138,50.5"
+        android:strokeColor="@color/splash_branding_tint"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.5" />
+    <!-- a -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 150.5,42.5 C 150.5,39.5 145,39.5 145,43.5 C 145,47 150.5,47 150.5,44.5 M 150.5,40 L 150.5,47"
+        android:strokeColor="@color/splash_branding_tint"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.5" />
+</vector>

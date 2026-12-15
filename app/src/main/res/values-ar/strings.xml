@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">لودرز</string>
+    <string name="brand_wordmark">لودرز</string>
+    <string name="brand_tagline">جامع الوسائط</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_downloads">التنزيلات</string>
+    <string name="nav_library">المكتبة</string>
+    <string name="nav_settings">الإعدادات</string>
+
+    <!-- Home -->
+    <string name="home_url_label">رابط الوسائط</string>
+    <string name="home_url_placeholder">ألصق رابطًا لتحليل الصيغ والجودات المتاحة</string>
+    <string name="home_paste_button">لصق</string>
+    <string name="home_clear_button">مسح</string>
+    <string name="home_analyze_button">تحليل الرابط</string>
+    <string name="home_analyzing">جارٍ تحليل الرابط…</string>
+    <string name="phase_checking_link">جاري فحص الرابط…</string>
+    <string name="phase_fetching_formats">جاري جلب الجودات…</string>
+    <string name="phase_analysis_complete">اكتمل التحليل</string>
+    <string name="phase_saving">جاري الحفظ…</string>
+    <string name="home_active_downloads_title">التنزيلات النشطة</string>
+    <string name="home_view_all">عرض الكل</string>
+    <string name="home_recent_history_shortcut">المكتبة المحفوظة (%1$d)</string>
+    <string name="home_empty_title">جاهز عند الحاجة</string>
+    <string name="home_empty_body">يدعم LOADERS مجموعة واسعة من مواقع ومنصات الفيديو، ويتم التحقق من كل رابط قبل التنزيل.</string>
+    <string name="home_clipboard_detected">تم العثور على رابط في الحافظة</string>
+    <string name="home_clipboard_paste_action">لصق الرابط</string>
+    <string name="platform_strip_label">منصات ومواقع متوافقة</string>
+    <string name="platform_strip_tap_hint">ألصق أو شارك رابطًا عامًا من %1$s للتحقق من الصيغ المتاحة.</string>
+
+    <!-- Format Sheet -->
+    <string name="format_sheet_title">اختر الجودة والصيغة</string>
+    <string name="format_preset_best">أفضل جودة متاحة (فيديو + صوت)</string>
+    <string name="format_preset_best_mp4">أفضل MP4 متاح (فيديو + صوت)</string>
+    <string name="format_preset_audio">الصوت فقط</string>
+    <string name="format_manual_header">الصيغ الفعلية من المصدر</string>
+    <string name="format_type_muxed">فيديو + صوت</string>
+    <string name="format_type_video_only">فيديو فقط · يُدمج تلقائيًا مع الصوت</string>
+    <string name="format_type_audio_only">صوت فقط</string>
+    <string name="format_size_unknown">الحجم غير معروف</string>
+    <string name="format_fps_suffix">%1$d إطار/ث</string>
+    <string name="format_download_action">بدء التنزيل</string>
+    <string name="format_close">إغلاق</string>
+    <string name="format_duration_unknown">المدة غير معروفة</string>
+    <string name="format_channel_unknown">ناشر غير معروف</string>
+    <string name="format_no_formats">لم يُرجع هذا المصدر صيغًا متوافقة قابلة للتنزيل.</string>
+    <string name="format_save_to_label">الحفظ في: %1$s</string>
+    <string name="format_mode_video">فيديو</string>
+    <string name="format_mode_audio">صوت فقط</string>
+    <string name="format_audio_output_label">صيغة الصوت</string>
+    <string name="audio_format_mp3">MP3</string>
+    <string name="audio_format_m4a">M4A</string>
+    <string name="format_include_audio_label">تضمين الصوت</string>
+    <string name="format_video_only_silent_mode">فيديو فقط (بدون صوت)</string>
+    <string name="format_type_video_silent">فيديو فقط (بلا صوت)</string>
+    <string name="format_no_audio_warning">المصدر لا يوفر مسارًا صوتيًا لهذا الفيديو. أوقف «تضمين الصوت» للتنزيل كفيديو فقط.</string>
+
+    <!-- Downloads & States -->
+    <string name="downloads_title">التنزيلات</string>
+    <string name="downloads_filter_all">الكل</string>
+    <string name="downloads_filter_active">النشطة</string>
+    <string name="downloads_filter_completed">المكتملة</string>
+    <string name="downloads_filter_failed">الفاشلة</string>
+    <string name="downloads_empty_title">لا توجد مهام تنزيل</string>
+    <string name="downloads_empty_body">ستظهر المهام التي تبدؤها هنا مع نسبة التقدم وحالة الإيقاف والاستكمال والتحقق.</string>
+
+    <string name="status_queued">في الانتظار</string>
+    <string name="status_extracting">تحليل</string>
+    <string name="status_ready">جاهز</string>
+    <string name="status_downloading">جارٍ التنزيل</string>
+    <string name="status_paused">متوقف مؤقتًا</string>
+    <string name="status_merging">دمج الصوت والفيديو</string>
+    <string name="status_verifying">جارٍ التحقق</string>
+    <string name="status_completed">مكتمل</string>
+    <string name="status_failed">فشل</string>
+    <string name="status_cancelled">ملغى</string>
+    <string name="status_retry_waiting">بانتظار إعادة المحاولة</string>
+    <string name="status_resume_unsupported">الاستكمال غير مدعوم</string>
+
+    <string name="action_pause">إيقاف مؤقت</string>
+    <string name="action_resume">استئناف</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_retry">إعادة المحاولة</string>
+    <string name="action_open">فتح</string>
+    <string name="action_save_copy">حفظ في مجلد على الجهاز</string>
+    <string name="action_save_to_device">حفظ على الهاتف</string>
+    <string name="action_share">مشاركة</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_details">التفاصيل</string>
+
+    <string name="task_progress_bytes">%1$s / %2$s</string>
+    <string name="task_progress_downloaded_only">تم تنزيل %1$s</string>
+    <string name="task_eta_estimate">الوقت التقديري: %1$s</string>
+    <string name="task_resume_supported_label">يدعم الاستكمال</string>
+    <string name="task_resume_unsupported_note">الاستكمال غير مدعوم لهذا المصدر؛ ستبدأ إعادة المحاولة من البداية.</string>
+    <string name="task_pending_device_save">تم التحقق في مساحة التطبيق · اضغط حفظ على الهاتف</string>
+    <string name="task_save_to_device_success">تم الحفظ على الهاتف</string>
+
+    <string name="delete_task_dialog_title">إزالة التنزيل</string>
+    <string name="delete_task_dialog_message">هل تريد حذف سجل المهمة فقط أم حذف الملف المحفوظ من الجهاز أيضًا؟</string>
+    <string name="delete_entry_only">حذف السجل فقط</string>
+    <string name="delete_with_file">حذف السجل والملف</string>
+    <string name="dialog_cancel">إلغاء</string>
+    <string name="dialog_confirm">تأكيد</string>
+
+    <!-- Library -->
+    <string name="library_title">المكتبة</string>
+    <string name="library_search_hint">ابحث في الملفات المحفوظة</string>
+    <string name="library_sort_newest">الأحدث أولًا</string>
+    <string name="library_sort_oldest">الأقدم أولًا</string>
+    <string name="library_sort_name">حسب الاسم</string>
+    <string name="library_sort_size">حسب الحجم</string>
+    <string name="library_empty_title">المكتبة فارغة</string>
+    <string name="library_empty_body">ستظهر هنا الملفات التي أنجزها لودرز وتم التحقق من سلامتها.</string>
+    <string name="library_search_empty_title">لا توجد ملفات مطابقة</string>
+    <string name="library_search_empty_body">لا توجد ملفات محفوظة تطابق كلمة البحث الحالية.</string>
+    <string name="library_clear_search">مسح البحث</string>
+    <string name="library_open_folder">فتح المجلد</string>
+    <string name="library_file_missing">لم يعد الملف موجودًا في موقعه المحفوظ.</string>
+    <string name="library_file_missing_badge">الملف غير موجود على الجهاز</string>
+    <string name="library_missing_banner">يوجد %1$d ملف لم يعد موجودًا على التخزين</string>
+    <string name="library_clean_missing">تنظيف المفقودة</string>
+    <string name="library_cleaned_missing_msg">تمت إزالة %1$d سجل مفقود من المكتبة</string>
+    <string name="library_no_player">لا يوجد تطبيق متوافق على الجهاز لفتح هذا النوع من الملفات.</string>
+    <string name="library_share_failed">تعذر مشاركة هذا الملف.</string>
+    <string name="library_save_copy_success">تم حفظ نسخة محلية على جهازك</string>
+    <string name="library_save_copy_failed">تعذر الحفظ في المجلد المحدد.</string>
+    <string name="library_saved_to_device">محفوظ على الجهاز: %1$s</string>
+    <string name="library_deleted_msg">تمت الإزالة من المكتبة</string>
+
+    <!-- Settings -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_section_appearance">المظهر واللغة</string>
+    <string name="settings_theme_label">المظهر</string>
+    <string name="theme_system">حسب النظام</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
+    <string name="settings_language_label">لغة الواجهة</string>
+    <string name="lang_system">لغة النظام</string>
+    <string name="lang_arabic">العربية</string>
+    <string name="lang_english">English</string>
+
+    <string name="settings_section_downloads">التنزيلات والتخزين</string>
+    <string name="settings_save_folder_label">مجلد الحفظ الافتراضي</string>
+    <string name="save_loc_downloads">Downloads/LOADERS</string>
+    <string name="save_loc_movies">Movies/LOADERS (معرض الجهاز)</string>
+    <string name="save_loc_custom">مجلد مخصص (SAF)</string>
+    <string name="settings_choose_custom_folder">اختيار مجلد</string>
+    <string name="settings_default_quality_label">الجودة الافتراضية</string>
+    <string name="settings_preferred_container_label">صيغة الحاوية المفضلة</string>
+    <string name="settings_audio_output_label">صيغة الصوت الافتراضية</string>
+    <string name="settings_auto_save_label">الحفظ التلقائي في الهاتف</string>
+    <string name="settings_auto_save_desc">حفظ الملفات تلقائيًا في المجلد المختار بعد التحقق، أو إيقافه للإبقاء عليها داخل التطبيق حتى تحفظها يدويًا</string>
+    <string name="container_auto">حسب المصدر</string>
+    <string name="container_mp4">MP4</string>
+    <string name="container_webm">WebM</string>
+    <string name="settings_wifi_only_downloads">التنزيل عبر Wi-Fi فقط</string>
+    <string name="settings_wifi_only_downloads_desc">إيقاف أو تأجيل التنزيلات عند استخدام بيانات الهاتف</string>
+    <string name="settings_concurrent_downloads">عدد التنزيلات المتزامنة</string>
+    <string name="settings_notifications_enabled">إشعارات التنزيل</string>
+    <string name="settings_notifications_desc">عرض التقدم في الخلفية وأزرار التحكم السريعة</string>
+    <string name="settings_cleanup_temp">تنظيف الملفات المؤقتة بعد النجاح</string>
+    <string name="settings_cleanup_temp_desc">حذف أجزاء الفيديو والصوت الوسيطة بعد التحقق من الملف النهائي</string>
+
+    <string name="settings_section_engines">التحديثات</string>
+    <string name="settings_check_updates_now">التحقق من التحديثات</string>
+    <string name="settings_update_now">تحديث الآن</string>
+    <string name="settings_update_now_with_size">تحديث الآن (%1$s)</string>
+    <string name="settings_update_checking">جارٍ التحقق…</string>
+    <string name="settings_update_updating">جارٍ التحديث…</string>
+    <string name="update_phase_downloading">جارٍ تنزيل التحديث · %1$d%% (%2$s / %3$s · %4$s)</string>
+    <string name="update_phase_downloading_unknown">جارٍ تنزيل التحديث · %1$s (%2$s)</string>
+    <string name="update_phase_verifying">جارٍ التحقق…</string>
+    <string name="update_phase_installing">جارٍ التثبيت…</string>
+    <string name="settings_update_status_up_to_date">أنت تستخدم أحدث إصدار</string>
+    <string name="settings_update_status_available">يوجد تحديث متاح · %1$s</string>
+    <string name="settings_update_status_available_size">يوجد تحديث متاح · %1$s (%2$s)</string>
+    <string name="settings_update_status_unavailable">تعذر التحقق</string>
+    <string name="settings_wifi_only_updates">التحديث عبر Wi-Fi فقط</string>
+    <string name="settings_auto_check_updates">التحديث التلقائي</string>
+    <string name="settings_rollback_action">استرجاع آخر تحديث</string>
+    <string name="settings_rollback_dialog_title">استرجاع آخر تحديث؟</string>
+    <string name="settings_rollback_dialog_body">سيتم استرجاع النسخة السابقة الموثوقة إذا واجهت مشكلة بعد التحديث الأخير.</string>
+    <string name="settings_rollback_success">تمت استعادة النسخة السابقة بنجاح</string>
+    <string name="settings_update_success">تم التحديث إلى الإصدار %1$s</string>
+    <string name="updates_auto_rollback_notice">حدثت مشكلة في التحديث، تمت استعادة النسخة السابقة</string>
+
+    <string name="settings_section_about">التشخيص والتراخيص والخصوصية</string>
+    <string name="settings_crafted_by">صنع بكل حب بواسطة زياد يحيى</string>
+    <string name="settings_licenses_title">تراخيص المصادر المفتوحة</string>
+    <string name="settings_licenses_desc">المكتبات المضمنة وإصداراتها ومستودعاتها وتراخيصها</string>
+    <string name="settings_diagnostics_title">سجل التشخيص</string>
+    <string name="settings_diagnostics_clear">مسح السجل</string>
+    <string name="settings_diagnostics_cleared">تم مسح سجل التشخيص</string>
+    <string name="settings_privacy_title">الخصوصية والاستخدام المسؤول</string>
+    <string name="settings_privacy_body">يعالج تطبيق لودرز الروابط والتنزيلات مباشرة على جهازك. لا يتطلب التطبيق حسابًا، ولا يرسل روابطك أو سجل تنزيلاتك إلى أي خادم خاص بالتطبيق. تتصل فحوصات التحديث بالمصادر الرسمية الموثوقة فقط. أنت مسؤول عن امتلاك الحق أو الإذن لتنزيل المحتوى، ولا يتجاوز التطبيق أنظمة DRM أو القيود المدفوعة.</string>
+
+    <!-- Components & Updates -->
+    <string name="components_title">محركات التطبيق والمكونات</string>
+    <string name="components_check_all">فحص الكل</string>
+    <string name="components_installed_ver">المثبت: %1$s</string>
+    <string name="components_latest_ver">أحدث مستقر: %1$s</string>
+    <string name="components_last_checked">آخر تحقق: %1$s</string>
+    <string name="components_never_checked">لم يتم بعد</string>
+    <string name="components_source_label">المصدر الرسمي: %1$s</string>
+    <string name="components_size_label">حجم التحديث: %1$s</string>
+    <string name="components_changelog">سجل التغييرات</string>
+    <string name="components_update_action">تحديث</string>
+    <string name="components_bundled_note">مضمّن داخل حزمة التطبيق ويُحدّث مع إصدارات التطبيق الموقعة</string>
+    <string name="components_runtime_note">يُنزّل عند الحاجة فقط ويُتحقق منه ببصمة SHA-256 لتقليل حجم التثبيت</string>
+    <string name="components_needed_summary_title">تحديثات المطلوب تنزيلها جاهزة (%1$s)</string>
+    <string name="components_needed_summary_body">يُنزّل التطبيق المكونات المتغيرة فقط بدل إعادة تنزيل المكتبات الضخمة بالكامل.</string>
+    <string name="components_up_to_date_summary_title">جميع محركات التشغيل محدثة</string>
+    <string name="components_up_to_date_summary_body">تُحدّث سكربتات yt-dlp وحلول JavaScript عند الطلب فقط، بينما تبقى مكتبات النظام الأصلية (FFmpeg وPython) داخل الحزمة الموقّعة التزامًا بسياسة أمان أندرويد.</string>
+    <string name="components_update_needed_action">تحديث المطلوب (%1$s)</string>
+    <string name="components_update_needed_no_size">تحديث المطلوب</string>
+    <string name="components_update_success">تم تحديث %1$s إلى الإصدار %2$s</string>
+    <string name="components_rollback_success">تمت استعادة الإصدار السابق من %1$s</string>
+    <string name="components_check_completed">اكتمل فحص التحديثات</string>
+    <string name="components_rollback">الرجوع للنسخة السابقة</string>
+    <string name="components_history_title">سجل التحديثات</string>
+    <string name="components_no_history">لا توجد محاولات تحديث مسجلة بعد.</string>
+    <string name="update_status_up_to_date">محدث</string>
+    <string name="update_status_available">يتوفر تحديث</string>
+    <string name="update_status_checking">جارٍ الفحص…</string>
+    <string name="update_status_failed">فشل التحقق</string>
+    <string name="update_status_unavailable">تعذر التحقق (دون اتصال)</string>
+    <string name="update_status_updating">جارٍ التحديث…</string>
+    <string name="update_blocked_active_download">لا يمكن تحديث المحرك أثناء وجود تنزيل نشط.</string>
+
+    <!-- Licenses -->
+    <string name="licenses_title">التراخيص والمصادر</string>
+    <string name="licenses_open_repo">فتح المستودع</string>
+
+    <!-- Errors & Messages -->
+    <string name="error_invalid_url">يرجى إدخال رابط http أو https صالح.</string>
+    <string name="error_unsupported_source">هذا المصدر غير مدعوم حاليًا.</string>
+    <string name="error_private_or_restricted">المحتوى خاص أو يتطلب صلاحية وصول لا يوفرها التطبيق.</string>
+    <string name="error_extract_failed">تعذر استخراج الصيغ المتاحة من هذا الرابط.</string>
+    <string name="error_no_suitable_format">لا توجد صيغة فيديو وصوت مناسبة.</string>
+    <string name="error_url_expired">انتهت صلاحية رابط الوسائط؛ جارٍ إعادة التحليل…</string>
+    <string name="error_insufficient_storage">مساحة التخزين الحرة غير كافية.</string>
+    <string name="error_storage_save_failed">تعذر حفظ الملف في مجلد الوجهة المحدد. جرّب مجلد Downloads/LOADERS أو أعد اختيار المجلد.</string>
+    <string name="error_network_lost">انقطع الاتصال بالشبكة.</string>
+    <string name="error_wifi_required">بانتظار شبكة Wi-Fi حسب إعداداتك.</string>
+    <string name="error_merge_failed">فشل دمج مسار الفيديو والصوت. تم الإبقاء على الملفات المؤقتة لإعادة المحاولة.</string>
+    <string name="error_verify_failed">فشل التحقق من سلامة الملف النهائي (مسار صوت أو فيديو مفقود).</string>
+    <string name="error_resume_unsupported">الاستكمال غير مدعوم لهذا المصدر.</string>
+    <string name="error_engine_incompatible">حظر المصدر هذا الطلب أو يحتاج إلى تحديث أحدث. تحقّق من التحديثات في الإعدادات ثم أعد المحاولة.</string>
+    <string name="error_update_check_failed">تعذر التحقق من تحديث المكون من مصدره الرسمي.</string>
+    <string name="error_checksum_mismatch">فشل التحقق من بصمة SHA-256 للتحديث وتم تجاهله.</string>
+    <string name="error_source_no_audio">المصدر لا يحتوي على مسار صوت متاح</string>
+    <string name="error_mp3_encoding_failed">تعذر تحويل الصوت إلى MP3. يُرجى اختيار M4A بدلًا منه.</string>
+    <string name="error_rate_limited">تم إرسال طلبات كثيرة للمصدر (429). انتظر قليلًا ثم أعد المحاولة.</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_downloads_name">التنزيلات النشطة</string>
+    <string name="notif_channel_downloads_desc">عرض التقدم والتحكم في تنزيلات الخلفية</string>
+    <string name="notif_channel_updates_name">تحديثات المحركات</string>
+    <string name="notif_channel_updates_desc">تنبيهات فحص مكونات المحرك الرسمية</string>
+    <string name="notif_permission_rationale">تتيح الإشعارات متابعة تقدم التنزيل وإيقافه أو إلغاءه من لوحة الإشعارات.</string>
+    <string name="notif_permission_allow">السماح بالإشعارات</string>
+    <string name="notif_downloading_title">جارٍ التنزيل · %1$s</string>
+    <string name="notif_merging_title">جارٍ الدمج · %1$s</string>
+    <string name="notif_completed_title">تم الحفظ · %1$s</string>
+    <string name="notif_failed_title">فشل · %1$s</string>
+</resources>

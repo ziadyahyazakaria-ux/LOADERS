@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Monochrome 8-segment LOADERS ring preserving the exact emblem geometry within the 72dp splash safe zone -->
+    <path
+        android:fillColor="@color/splash_icon_tint"
+        android:pathData="M 55.67,22.04 A 32.0,32.0 0 0,1 75.41,30.22 L 71.06,35.05 A 25.5,25.5 0 0,0 55.33,28.53 Z" />
+    <path
+        android:fillColor="@color/splash_icon_tint"
+        android:pathData="M 77.78,32.59 A 32.0,32.0 0 0,1 85.96,52.33 L 79.47,52.67 A 25.5,25.5 0 0,0 72.95,36.94 Z" />
+    <path
+        android:fillColor="@color/splash_icon_tint"
+        android:pathData="M 85.96,55.67 A 32.0,32.0 0 0,1 77.78,75.41 L 72.95,71.06 A 25.5,25.5 0 0,0 79.47,55.33 Z" />
+    <path
+        android:fillColor="@color/splash_icon_tint"
+        android:pathData="M 75.41,77.78 A 32.0,32.0 0 0,1 55.67,85.96 L 55.33,79.47 A 25.5,25.5 0 0,0 71.06,72.95 Z" />
+    <path
+        android:fillColor="@color/splash_icon_tint"
+        android:pathData="M 52.33,85.96 A 32.0,32.0 0 0,1 32.59,77.78 L 36.94,72.95 A 25.5,25.5 0 0,0 52.67,79.47 Z" />
+    <path
+        android:fillColor="@color/splash_icon_tint"
+        android:pathData="M 30.22,75.41 A 32.0,32.0 0 0,1 22.04,55.67 L 28.53,55.33 A 25.5,25.5 0 0,0 35.05,71.06 Z" />
+    <path
+        android:fillColor="@color/splash_icon_tint"
+        android:pathData="M 22.04,52.33 A 32.0,32.0 0 0,1 30.22,32.59 L 35.05,36.94 A 25.5,25.5 0 0,0 28.53,52.67 Z" />
+    <path
+        android:fillColor="@color/splash_icon_tint"
+        android:pathData="M 32.59,30.22 A 32.0,32.0 0 0,1 52.33,22.04 L 52.67,28.53 A 25.5,25.5 0 0,0 36.94,35.05 Z" />
+
+    <!-- Exact M-notched downward arrow outline -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 47,38.5 L 54,44.8 L 61,38.5 L 61,55.5 L 68.5,55.5 L 54,70.5 L 39.5,55.5 L 47,55.5 Z"
+        android:strokeColor="@color/splash_icon_tint"
+        android:strokeLineCap="square"
+        android:strokeLineJoin="miter"
+        android:strokeWidth="2.8" />
+</vector>

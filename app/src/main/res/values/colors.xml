@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="splash_background">#F7F7F4</color>
+    <color name="splash_background_light">#F7F7F4</color>
+    <color name="splash_background_dark">#101010</color>
+    <color name="splash_icon_tint">#171717</color>
+    <color name="splash_branding_tint">#5C5850</color>
+    <color name="brand_black">#171717</color>
+    <color name="brand_yellow">#E5B900</color>
+</resources>
