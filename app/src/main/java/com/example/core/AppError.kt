@@ -2,6 +2,7 @@ package com.example.core
 
 import android.content.Context
 import com.example.R
+import com.example.engine.ytdlp.YtDlpException
 
 enum class ErrorCode {
   INVALID_URL,
@@ -73,6 +74,11 @@ data class AppError(
 
     fun fromEngineThrowable(t: Throwable): AppError {
       if (t is AppError) return t
+      // The launcher library reports a missing runtime piece as its own exception kind; it maps
+      // to the same code the in-app launcher used before the runtime moved to its own module.
+      if (t is YtDlpException && t.kind == YtDlpException.Kind.RUNTIME_UNAVAILABLE) {
+        return AppError(ErrorCode.ENGINE_INCOMPATIBLE, extractTechnicalSummary(t.message))
+      }
       val rawMessage = t.message.orEmpty()
       val msg = rawMessage.lowercase()
       val isBotChallenge = "not a bot" in msg || "confirm you're not a bot" in msg ||
