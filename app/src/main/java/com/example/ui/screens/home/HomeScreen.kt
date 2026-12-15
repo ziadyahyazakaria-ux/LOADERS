@@ -157,7 +157,8 @@ fun HomeScreen(
     modifier = modifier,
   )
 
-  uiState.extractedMedia?.let { mediaInfo ->
+  val sheetMedia = uiState.extractedMedia ?: uiState.previewMedia
+  sheetMedia?.let { mediaInfo ->
     FormatSelectionSheet(
       mediaInfo = mediaInfo,
       defaultPreset = uiState.settings.defaultQualityPreset,
@@ -177,6 +178,7 @@ fun HomeScreen(
         }
       },
       defaultAudioFormat = uiState.settings.audioOutputFormat,
+      isPreviewOnly = uiState.extractedMedia == null,
     )
   }
 }

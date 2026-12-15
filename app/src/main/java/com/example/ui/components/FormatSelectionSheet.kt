@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -91,6 +92,7 @@ fun FormatSelectionSheet(
   onDismiss: () -> Unit,
   onStartDownload: (ResolvedFormatSelection, QualityPreset) -> Unit,
   defaultAudioFormat: AudioOutputFormat = AudioOutputFormat.M4A,
+  isPreviewOnly: Boolean = false,
 ) {
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   ModalBottomSheet(
@@ -107,6 +109,7 @@ fun FormatSelectionSheet(
       onDismiss = onDismiss,
       onStartDownload = onStartDownload,
       defaultAudioFormat = defaultAudioFormat,
+      isPreviewOnly = isPreviewOnly,
     )
   }
 }
@@ -120,6 +123,7 @@ fun FormatSelectionSheetContent(
   onDismiss: () -> Unit,
   onStartDownload: (ResolvedFormatSelection, QualityPreset) -> Unit,
   defaultAudioFormat: AudioOutputFormat = AudioOutputFormat.M4A,
+  isPreviewOnly: Boolean = false,
 ) {
   val context = LocalContext.current
   val reduceMotion = rememberReduceMotion()
@@ -127,7 +131,7 @@ fun FormatSelectionSheetContent(
   val hasAudioSources = remember(mediaInfo) { FormatSelectionRules.hasAnyAudioSource(mediaInfo) }
   val hasVideoStreams = remember(mediaInfo) { FormatSelectionRules.hasVideoFormats(mediaInfo) }
 
-  var selectedPreset by remember(mediaInfo.sourceUrl, defaultPreset) {
+  var selectedPreset by remember(mediaInfo.sourceUrl, defaultPreset, mediaInfo.formats.isNotEmpty()) {
     mutableStateOf(
       when {
         defaultPreset == QualityPreset.MANUAL -> QualityPreset.BEST_AVAILABLE
@@ -262,7 +266,28 @@ fun FormatSelectionSheetContent(
 
       if (mediaInfo.formats.isEmpty()) {
         item {
-          LoadersErrorState(message = stringResource(R.string.format_no_formats))
+          if (isPreviewOnly) {
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp)
+                .testTag("format_sheet_pending"),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+              CircularProgressIndicator(
+                modifier = Modifier.size(18.dp),
+                strokeWidth = 2.2.dp,
+              )
+              Text(
+                text = stringResource(R.string.phase_fetching_formats),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+          } else {
+            LoadersErrorState(message = stringResource(R.string.format_no_formats))
+          }
         }
       } else {
         // Two-mode expressive toggle: Video vs Audio only

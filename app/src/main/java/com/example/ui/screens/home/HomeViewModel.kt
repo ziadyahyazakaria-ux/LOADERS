@@ -21,6 +21,9 @@ import com.example.domain.model.PlatformEntry
 import com.example.domain.model.PlatformLogoItemState
 import com.example.domain.model.QualityPreset
 import com.example.download.DownloadQueueManager
+import com.example.engine.routing.PlatformType
+import com.example.engine.routing.PreviewMedia
+import com.example.engine.routing.PreviewProbe
 import com.example.ui.components.AnalyzerPhase
 import com.example.ui.screens.settings.SimpleUpdateStatus
 import com.example.ui.screens.settings.SimpleUpdateUiState
@@ -34,6 +37,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 data class HomeUiState(
@@ -42,6 +46,7 @@ data class HomeUiState(
   val isAnalyzing: Boolean = false,
   val analysisPhase: AnalyzerPhase = AnalyzerPhase.Idle,
   val extractedMedia: MediaInfoResult? = null,
+  val previewMedia: MediaInfoResult? = null,
   val errorMessage: String? = null,
   val activeTasks: List<DownloadTaskRecord> = emptyList(),
   val completedCount: Int = 0,
@@ -61,12 +66,14 @@ class HomeViewModel(
   private val platformLogoRepository: PlatformLogoRepository,
   private val updateManager: ComponentUpdateManager,
   private val downloadRepository: DownloadRepository,
+  private val previewProbe: PreviewProbe = PreviewProbe(),
 ) : ViewModel() {
 
   private val urlInputState = MutableStateFlow("")
   private val clipboardUrlState = MutableStateFlow<String?>(null)
   private val analysisPhaseState = MutableStateFlow(AnalyzerPhase.Idle)
   private val extractedMediaState = MutableStateFlow<MediaInfoResult?>(null)
+  private val previewMediaState = MutableStateFlow<MediaInfoResult?>(null)
   private val errorState = MutableStateFlow<String?>(null)
   private val enqueuedNoticeState = MutableStateFlow<String?>(null)
   private val selectedPlatformHintState = MutableStateFlow<PlatformEntry?>(null)
@@ -100,6 +107,7 @@ class HomeViewModel(
     updateManager.observeComponents(),
     updateManager.updateProgress,
     updatingState,
+    previewMediaState,
   ) { values ->
     val draft = values[0] as DraftInputState
     @Suppress("UNCHECKED_CAST")
@@ -113,6 +121,7 @@ class HomeViewModel(
     val components = values[6] as List<ComponentRecord>
     val updateProgress = values[7] as UpdateProgressState
     val updating = values[8] as Boolean
+    val previewMedia = values[9] as MediaInfoResult?
 
     val ytDlp = components.firstOrNull { it.componentId == OfficialComponentUpdateManager.ID_YT_DLP }
     val hasVerifiedAvailable = ytDlp != null &&
@@ -136,6 +145,7 @@ class HomeViewModel(
       isAnalyzing = isBusy,
       analysisPhase = draft.phase,
       extractedMedia = draft.extractedMedia,
+      previewMedia = previewMedia,
       errorMessage = draft.error,
       activeTasks = active,
       completedCount = completedCount,
@@ -209,6 +219,7 @@ class HomeViewModel(
   fun clearUrl() {
     analyzeJob?.cancel()
     analyzeJob = null
+    previewMediaState.value = null
     analysisPhaseState.value = AnalyzerPhase.Idle
     urlInputState.value = ""
     errorState.value = null
@@ -238,9 +249,19 @@ class HomeViewModel(
     analyzeJob = viewModelScope.launch {
       analysisPhaseState.value = AnalyzerPhase.Analyzing
       errorState.value = null
+      previewMediaState.value = null
+      // One cheap metadata request runs alongside the extraction so the sheet can open on the
+      // title and thumbnail. It is dropped as soon as the extraction lands, never delays it, and
+      // never reports its own failures.
+      val probeJob = launch {
+        val preview = previewProbe.probe(candidate) ?: return@launch
+        if (!isActive) return@launch
+        previewMediaState.value = preview.toPreviewMediaInfo()
+      }
       try {
-        val result = downloadEngine.extractMedia(candidate)
+        // The call below is what actually fetches the formats, so the label switches here.
         analysisPhaseState.value = AnalyzerPhase.ResolvingFormats
+        val result = downloadEngine.extractMedia(candidate)
         extractedMediaState.value = result
         analysisPhaseState.value = AnalyzerPhase.Ready
       } catch (c: kotlinx.coroutines.CancellationException) {
@@ -251,12 +272,17 @@ class HomeViewModel(
         errorState.value = appErr.userMessage(appContext)
         analysisPhaseState.value = AnalyzerPhase.Failed
       } finally {
+        probeJob.cancel()
+        previewMediaState.value = null
         analyzeJob = null
       }
     }
   }
 
   fun dismissFormatSheet() {
+    analyzeJob?.cancel()
+    analyzeJob = null
+    previewMediaState.value = null
     extractedMediaState.value = null
     if (analysisPhaseState.value == AnalyzerPhase.Ready) {
       analysisPhaseState.value = AnalyzerPhase.Idle
@@ -306,6 +332,20 @@ class HomeViewModel(
   fun resumeTask(taskId: String) = queueManager.resume(taskId)
   fun cancelTask(taskId: String) = queueManager.cancel(taskId)
   fun retryTask(taskId: String) = queueManager.retry(taskId)
+
+  private fun PreviewMedia.toPreviewMediaInfo(): MediaInfoResult = MediaInfoResult(
+    sourceUrl = sourceUrl,
+    extractorKey = when (platformType) {
+      PlatformType.YOUTUBE -> "YouTube"
+      PlatformType.PINTEREST -> "Pinterest"
+      PlatformType.GENERIC -> "Generic"
+    },
+    title = title,
+    uploader = author,
+    thumbnailUrl = thumbnailUrl,
+    durationSeconds = null,
+    formats = emptyList(),
+  )
 
   class Factory(
     private val appContext: Context,
