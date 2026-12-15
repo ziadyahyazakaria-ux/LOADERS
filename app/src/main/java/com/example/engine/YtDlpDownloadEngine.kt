@@ -71,6 +71,7 @@ class YtDlpDownloadEngine(
 
   private val progressEvents = MutableSharedFlow<DownloadProgressEvent>(extraBufferCapacity = 64)
   private val extractCache = ConcurrentHashMap<String, MediaInfoResult>()
+  private val extractInfoFiles = ConcurrentHashMap<String, ExtractInfoFile>()
   private val pausedTasks = ConcurrentHashMap.newKeySet<String>()
   private val cancelledTasks = ConcurrentHashMap.newKeySet<String>()
   private val activeProcessIds = ConcurrentHashMap<String, String>()
@@ -79,6 +80,12 @@ class YtDlpDownloadEngine(
     val isFresh: Boolean,
     val deferred: Deferred<MediaInfoResult>,
     val refCount: AtomicInteger = AtomicInteger(0),
+  )
+
+  /** The document an extraction printed, kept for the download that follows it. */
+  private class ExtractInfoFile(
+    val file: File,
+    val extractedAtMillis: Long,
   )
 
   override suspend fun initialize(): EngineInfo = withContext(Dispatchers.IO) {
@@ -261,8 +268,15 @@ class YtDlpDownloadEngine(
 
     var usedFallback = false
     try {
+      val primaryInfoFile = newExtractInfoFile()
+      val fallbackInfoFile = newExtractInfoFile()
       val primaryInfo = runCatching {
-        ytDlp.extractInfo(normalizedUrl, ytDlpCacheDir(), fallbackYoutubeClients = false)
+        ytDlp.extractInfo(
+          url = normalizedUrl,
+          cacheDir = ytDlpCacheDir(),
+          fallbackYoutubeClients = false,
+          infoJsonFile = primaryInfoFile,
+        )
       }.getOrNull()
 
       val primaryFormats = primaryInfo?.let { mapVideoFormats(it) }.orEmpty()
@@ -284,7 +298,12 @@ class YtDlpDownloadEngine(
         usedFallback = true
         diagnosticsLog.log("YouTube", "Switching to fallback player clients during extract: reason=$fallbackReason")
         runCatching {
-          ytDlp.extractInfo(normalizedUrl, ytDlpCacheDir(), fallbackYoutubeClients = true)
+          ytDlp.extractInfo(
+            url = normalizedUrl,
+            cacheDir = ytDlpCacheDir(),
+            fallbackYoutubeClients = true,
+            infoJsonFile = fallbackInfoFile,
+          )
         }.getOrElse { fallbackErr ->
           if (primaryInfo == null) throw fallbackErr else null
         }
@@ -293,7 +312,16 @@ class YtDlpDownloadEngine(
       }
 
       val chosenInfo = primaryInfo ?: fallbackInfo
-        ?: ytDlp.extractInfo(normalizedUrl, ytDlpCacheDir(), fallbackYoutubeClients = false)
+        ?: ytDlp.extractInfo(
+          url = normalizedUrl,
+          cacheDir = ytDlpCacheDir(),
+          fallbackYoutubeClients = false,
+          infoJsonFile = primaryInfoFile,
+        )
+      rememberExtractInfoFile(
+        normalizedUrl = normalizedUrl,
+        file = if (primaryInfo == null && fallbackInfo != null) fallbackInfoFile else primaryInfoFile,
+      )
       val fallbackFormats = fallbackInfo?.let { mapVideoFormats(it) }.orEmpty()
       val mappedFormats = mergeExtractedFormats(primaryFormats, fallbackFormats)
 
@@ -604,6 +632,49 @@ class YtDlpDownloadEngine(
 
   private fun ytDlpCacheDir(): File = File(appContext.cacheDir, "ytdlp_cache").apply { mkdirs() }
 
+  /**
+   * A fresh path for one extraction's document. Each extraction gets its own file so a document
+   * can never be read for a URL that did not write it.
+   */
+  private fun newExtractInfoFile(): File {
+    val dir = File(appContext.cacheDir, EXTRACT_INFO_DIR).apply { mkdirs() }
+    return File(dir, "info-${System.nanoTime()}.json")
+  }
+
+  private fun rememberExtractInfoFile(normalizedUrl: String, file: File) {
+    if (!file.isFile || file.length() == 0L) return
+    val previous = extractInfoFiles.put(
+      normalizedUrl,
+      ExtractInfoFile(file = file, extractedAtMillis = System.currentTimeMillis()),
+    )
+    if (previous != null && previous.file.absolutePath != file.absolutePath) {
+      runCatching { previous.file.delete() }
+    }
+  }
+
+  /**
+   * The document the last extraction of [url] printed, while it is still young enough to use.
+   *
+   * The stream URLs inside it carry their own `expire=` parameter, so a document older than a
+   * couple of minutes is worse than no document: yt-dlp would download from a dead link instead
+   * of simply extracting the page again.
+   */
+  private fun freshExtractInfoFile(url: String): File? {
+    val normalized = normalizeUrl(url) ?: url.trim()
+    val entry = extractInfoFiles[normalized] ?: return null
+    val ageMs = System.currentTimeMillis() - entry.extractedAtMillis
+    if (ageMs < 0L || ageMs > EXTRACT_INFO_MAX_AGE_MS || !entry.file.isFile || entry.file.length() == 0L) {
+      extractInfoFiles.remove(normalized, entry)
+      return null
+    }
+    return entry.file
+  }
+
+  private fun forgetExtractInfoFile(url: String) {
+    val normalized = normalizeUrl(url) ?: url.trim()
+    extractInfoFiles.remove(normalized)?.let { entry -> runCatching { entry.file.delete() } }
+  }
+
   private fun runDownloadAttempt(
     request: DownloadRequest,
     formatSelector: String,
@@ -612,6 +683,7 @@ class YtDlpDownloadEngine(
     useFallbackYoutubeClients: Boolean,
     onProgress: suspend (DownloadProgressEvent) -> Unit,
   ): Result<Unit> {
+    val infoJsonFile = freshExtractInfoFile(request.sourceUrl)
     val downloadRequest = YtDlpDownloadRequest(
       taskId = "${request.taskId}_${System.nanoTime()}",
       url = request.sourceUrl,
@@ -621,6 +693,7 @@ class YtDlpDownloadEngine(
       concurrentFragments = concurrentFragments,
       fallbackYoutubeClients = useFallbackYoutubeClients,
       mergeOutputFormat = if (!request.isAudioOnly && request.requiresMerge) request.container else null,
+      infoJsonFile = infoJsonFile,
     )
 
     val attemptProcessId = downloadRequest.taskId
@@ -628,7 +701,8 @@ class YtDlpDownloadEngine(
     return try {
       diagnosticsLog.log(
         "Download",
-        "Starting task ${request.taskId} format=$formatSelector fallback=$useFallbackYoutubeClients resume=${request.isResume} fragments=$concurrentFragments",
+        "Starting task ${request.taskId} format=$formatSelector fallback=$useFallbackYoutubeClients " +
+          "resume=${request.isResume} fragments=$concurrentFragments infoJson=${infoJsonFile != null}",
       )
       ytDlp.download(downloadRequest) { progress, etaInSeconds, line ->
         val parsed = parseProgressLine(
@@ -651,6 +725,11 @@ class YtDlpDownloadEngine(
         else -> Result.success(Unit)
       }
     } catch (t: Throwable) {
+      if (infoJsonFile != null) {
+        // A document that just failed must not be handed to the next attempt: the retry and the
+        // fallback player clients both re-enter here and would fail on the same dead links.
+        forgetExtractInfoFile(request.sourceUrl)
+      }
       when {
         pausedTasks.remove(request.taskId) -> Result.failure(PausedSignalException())
         cancelledTasks.remove(request.taskId) -> Result.failure(CancelledSignalException())
@@ -966,6 +1045,8 @@ class YtDlpDownloadEngine(
     private const val CONCURRENT_FRAGMENTS_DEFAULT = 4
     private val TRANSIENT_RETRY_BACKOFF_MS = longArrayOf(1500L, 3500L)
     private val CACHE_TTL_MS = TimeUnit.MINUTES.toMillis(10)
+    private val EXTRACT_INFO_MAX_AGE_MS = TimeUnit.MINUTES.toMillis(2)
+    private const val EXTRACT_INFO_DIR = "ytdlp_info"
     private val EXPIRE_PARAM_REGEX = Regex("""(?:[?&])expire=(\d{9,12})""", RegexOption.IGNORE_CASE)
     private val HEIGHT_REGEX = Regex("""(\d{3,4})p""")
     private val TOTAL_SIZE_REGEX = Regex("""of\s+~?\s*([0-9]+(?:\.[0-9]+)?\s*[KMG]?i?B)""", RegexOption.IGNORE_CASE)
