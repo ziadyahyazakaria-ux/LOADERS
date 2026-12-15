@@ -1,0 +1,175 @@
+# Removing the GPL dependency: yt-dlp on a bundled CPython
+
+This branch replaces `youtubedl-android 0.18.1` (GPL-3.0) and its GPL FFmpeg build with:
+
+| what | license | where it comes from |
+| --- | --- | --- |
+| yt-dlp | Unlicense | official yt-dlp release, run as a Python script |
+| CPython | PSF-2.0 | built by `scripts/build-cpython-android.sh` |
+| QuickJS (quickjs-ng) | MIT | built by `scripts/build-quickjs-android.sh` |
+| FFmpeg / ffprobe | LGPL-2.1-or-later | built by `scripts/build-ffmpeg-lgpl.sh`, GPL components disabled |
+
+Nothing GPL-3.0 is linked into the app any more, so the app can be distributed closed source.
+
+## What changed in the code
+
+- `engine/ytdlp/YtDlpRuntime.kt` resolves and prepares the interpreter, the standard library,
+  the yt-dlp script, QuickJS and FFmpeg, and builds the environment each child process needs.
+- `engine/ytdlp/YtDlpProcessRunner.kt` starts yt-dlp as a child process, streams progress,
+  parses the JSON metadata document, kills the process for pause/cancel, and turns a non-zero
+  exit into the error text the existing `AppError` mapping already understands.
+- `engine/ytdlp/YtDlpArguments.kt` builds the option list. It is the same option set the app
+  passed through `YoutubeDLRequest` before, plus a machine-readable `--progress-template`.
+  There is no `-U` / `--update` anywhere: yt-dlp never updates itself.
+- `engine/ytdlp/YtDlpJson.kt` models the fields of `--dump-single-json` that the engine reads.
+- `engine/YtDlpDownloadEngine.kt` calls the launcher instead of `YoutubeDL`. Its public
+  behaviour is unchanged: same progress events, same retry and fallback paths, same error
+  codes, same pause/cancel semantics.
+- `media/FfmpegMediaMerger.kt` lost the three `FFmpeg.getInstance().init()` calls and the
+  `youtubedl-android/packages` entries in `LD_LIBRARY_PATH`. It already ran the binaries
+  itself, so nothing else changed.
+- `gradle/libs.versions.toml`, `app/build.gradle.kts` and the in-app licence list no longer
+  mention youtubedl-android.
+
+## Why the binaries are packaged the way they are
+
+Android 10+ will not exec a file that lives in the app's data directory, and it will not
+`dlopen` one either. The only directory an app may exec from is its native library directory,
+which is populated from `app/src/main/jniLibs/<abi>/` and only accepts files named `lib*.so`.
+That is why every executable here is named `lib*.so`:
+
+```
+app/src/main/jniLibs/<abi>/
+  libpython3.12.so      CPython interpreter library
+  libpython3_exec.so    the `python` entry point (a PIE executable, see native/python-launcher)
+  libqjs.so             QuickJS CLI, for yt-dlp's YouTube challenges
+  libffmpeg.so          LGPL FFmpeg CLI
+  libffprobe.so         LGPL ffprobe CLI
+```
+
+`android:extractNativeLibs="true"` in `AndroidManifest.xml` and
+`packaging { jniLibs { useLegacyPackaging = true } }` in `app/build.gradle.kts` are both
+required: without them the libraries stay compressed inside the APK and cannot be executed.
+Both were already set in this project.
+
+The standard library and the yt-dlp script are data, not code, so they ship as assets and are
+unpacked into app storage on first launch:
+
+```
+app/src/main/assets/python/lib/python312.zip   standard library
+app/src/main/assets/ytdlp/yt-dlp               official yt-dlp release (zipapp)
+```
+
+At runtime the layout is:
+
+```
+files/python-runtime/     unpacked assets/python, PYTHONHOME points here
+files/ytdlp-bundled/      unpacked assets/ytdlp
+files/ytdlp-bin/          ffmpeg / ffprobe symlinks, so yt-dlp finds them by name
+files/ytdlp-work/         working directory and HOME for child processes
+noBackupFilesDir/youtubedl-android/yt-dlp/yt-dlp   runtime-updated yt-dlp, preferred when present
+```
+
+The last path is unchanged on purpose: `OfficialComponentUpdateManager` already downloads
+official yt-dlp releases there with SHA-256 verification and rollback, and the launcher reads
+that file first. The update, verification and rollback flow needs no changes at all.
+
+## What you have to build yourself
+
+These were not built here: this environment has no Android NDK and cannot run a cross
+compilation. Each script below is a starting point that pins the versions and the flags; run
+them on a Linux or macOS machine with the NDK installed and adjust if a dependency moves.
+
+```bash
+export ANDROID_NDK_HOME=$HOME/Android/Sdk/ndk/27.0.12077973   # r26 or newer
+
+# 1. CPython + standard library + yt-dlp release (writes jniLibs and assets)
+scripts/build-cpython-android.sh
+
+# 2. QuickJS
+scripts/build-quickjs-android.sh
+
+# 3. LGPL-only FFmpeg
+scripts/build-ffmpeg-lgpl.sh
+
+# 4. Build the app
+./gradlew :app:assembleDebug
+```
+
+Each script builds for `arm64-v8a` and `x86_64` because those are the two ABIs in
+`abiFilters`. Add `arm64-v8a`-only or extra ABIs with `ABIS="arm64-v8a armeabi-v7a"`.
+
+Notes that will save you time:
+
+- **OpenSSL is not optional.** CPython's `ssl` module is what lets yt-dlp speak HTTPS, so the
+  CPython script builds OpenSSL statically first and passes `--with-openssl`.
+- **16 KB pages.** Every native build here passes `-Wl,-z,max-page-size=16384`, which Android
+  15+ devices with 16 KB pages require. Drop it and those devices refuse to load the libs.
+- **sqlite3 is not built.** yt-dlp only needs it for `--cookies-from-browser`. If you want
+  browser cookies, add sqlite to the CPython build and re-run it.
+- **The binaries are big.** Expect roughly 25-40 MB per ABI for the interpreter plus the
+  standard library, and 15-25 MB per ABI for FFmpeg. Commit `jniLibs/` if you want
+  `./gradlew` to work from a fresh clone, or build them in CI before `assembleRelease`.
+- **LGPL and static linking.** FFmpeg is linked statically because that is the only packaging
+  Android allows (see above). LGPL-2.1 section 6 asks that you make relinking against a
+  modified FFmpeg possible: `build-ffmpeg-lgpl.sh` writes `build/ffmpeg-<abi>-objects.tar.gz`
+  with the object files. Ship that archive (or the build) with the app, next to the pinned
+  FFmpeg and LAME versions from the script.
+
+## Checking it on a device
+
+```bash
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+
+# the interpreter runs at all
+adb shell run-as com.aistudio.loaders.vmpkqz \
+  /data/app/*/com.aistudio.loaders.vmpkqz-*/lib/arm64/libpython3_exec.so --version
+
+# the app's own view of the engine, in the app: Settings > engine info should show a yt-dlp
+# version and no init error, and the diagnostics log should contain "Runtime ready"
+
+# a real extraction and download: paste a YouTube link on the home screen, wait for the
+# format sheet, download 720p and confirm the merged file plays with audio
+```
+
+The three things most likely to need a tweak, in order:
+
+1. **YouTube extraction.** yt-dlp now needs an external JavaScript runtime for YouTube's
+   signature challenges. `YtDlpRuntime` passes `--js-runtimes quickjs:<libqjs.so>` and the app
+   still passes `--remote-components ejs:github`. If YouTube extraction fails with a
+   challenge or "nsig" error, check the QuickJS build first, then try adding
+   `--js-runtimes node:<path>` if you would rather bundle Node.
+2. **FFmpeg discovery.** yt-dlp looks for programs named `ffmpeg`/`ffprobe`, but Android only
+   packages `lib*.so`. `YtDlpRuntime` creates symlinks named `ffmpeg`/`ffprobe` in
+   `files/ytdlp-bin/` pointing at the native library directory and passes
+   `--ffmpeg-location` there. If a merge fails with "ffmpeg not found", that symlink is what
+   to check; the app's own `FfmpegMediaMerger` still merges unmerged streams as a fallback.
+3. **Progress numbers.** Progress comes from
+   `--progress-template "__LOADERS_PROGRESS__|..."`, which the runner turns back into the
+   `[download] 45.2% of 1.20GiB at 2.34MiB/s ETA 00:03:12` shape the engine already parses.
+   The notification's percentage, size, speed and ETA come from there. If a number looks
+   wrong, that template is the place to look.
+
+## Unit tests
+
+The JVM/Robolectric tests that construct `YtDlpDownloadEngine` still compile: the runtime is
+an optional constructor argument that defaults to the real one. Tests that expected
+`initialize()` to succeed will now see `ENGINE_INCOMPATIBLE` unless the packaged runtime is
+present, because there is no `youtubedl-android` to initialise any more. Run
+`./gradlew :app:testDebugUnitTest` and give those tests a fake `YtDlpRuntime`, or assert on
+the failure path they now take.
+
+## Things I picked that you may want to change
+
+- **Progress reporting** stays exactly as before (percent, bytes, speed, ETA, MERGING state),
+  fed from yt-dlp's progress template rather than from the wrapper's parser.
+- **Timeouts**: 180 s for a metadata extraction, 20 s for `--version`, 2 s grace before a
+  paused/cancelled process is force-killed.
+- **`wrapperVersion`** in `EngineInfo` is now `"python-process"` and `ffmpegVersion` is
+  `"lgpl-bundled"`, because the numbers they used to report belonged to youtubedl-android.
+- **Licence screen** now lists CPython, yt-dlp, yt-dlp-ejs, QuickJS and LGPL FFmpeg.
+- `OfficialComponentUpdateManager` still shows a component card named "youtubedl-android" with
+  the old repository link. I left it untouched to keep the diff small; it is cosmetic and can
+  be renamed to "CPython runtime" whenever you like.
+- `platform-compatibility.md` and `metadata.json` still describe the old engine stack. Same
+  reason: documentation only, not touched here.
